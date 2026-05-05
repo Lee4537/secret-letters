@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>神秘信件</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Microsoft YaHei", "苹方", "PingFang SC", sans-serif;
+      background: #1a1a2e;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    .start-btn {
+      padding: 18px 48px;
+      font-size: 24px;
+      background: #e94560;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      letter-spacing: 4px;
+      box-shadow: 0 0 20px rgba(233,69,96,0.7);
+      transition: transform 0.2s;
+    }
+    .start-btn:hover { transform: scale(1.05); }
+    .start-btn:active { transform: scale(0.98); }
+
+    .overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s, visibility 0.3s;
+    }
+    .overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* 密码弹窗 */
+    .password-modal {
+      background: white;
+      border-radius: 20px;
+      padding: 35px 40px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      max-width: 360px;
+      width: 90%;
+    }
+    .password-title {
+      font-size: 24px;
+      margin-bottom: 20px;
+      color: #2d2d2d;
+      font-weight: bold;
+    }
+    .password-input {
+      width: 100%;
+      padding: 12px 15px;
+      font-size: 18px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      text-align: center;
+      letter-spacing: 4px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .password-input:focus {
+      border-color: #0f3460;
+    }
+    .password-error {
+      color: #e94560;
+      font-size: 14px;
+      margin-bottom: 10px;
+      min-height: 20px;
+    }
+    .password-btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .password-btn {
+      padding: 10px 25px;
+      font-size: 16px;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: bold;
+      letter-spacing: 2px;
+      transition: 0.2s;
+    }
+    .submit-btn {
+      background: #0f3460;
+      color: white;
+      box-shadow: 0 4px 10px rgba(15,52,96,0.5);
+    }
+    .submit-btn:hover { background: #1a508b; }
+    .cancel-btn {
+      background: #ddd;
+      color: #333;
+    }
+    .cancel-btn:hover { background: #bbb; }
+
+    /* 信件弹窗 */
+    .letter-modal {
+      background: white;
+      border-radius: 20px;
+      padding: 35px 40px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      max-width: 360px;
+      width: 90%;
+    }
+    .letter-title {
+      font-size: 28px;
+      margin-bottom: 25px;
+      color: #2d2d2d;
+      font-weight: bold;
+    }
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .letter-btn {
+      padding: 12px 30px;
+      font-size: 18px;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: 0.2s;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+    .confirm-btn {
+      background: #0f3460;
+      color: white;
+      box-shadow: 0 4px 10px rgba(15,52,96,0.5);
+    }
+    .confirm-btn:hover { background: #1a508b; }
+    .close-btn-light {
+      background: #ddd;
+      color: #333;
+    }
+    .close-btn-light:hover { background: #bbb; }
+
+    /* PDF 阅读器 */
+    .pdf-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.9);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.3s;
+    }
+    .pdf-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .pdf-toolbar {
+      height: 50px;
+      background: #111;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 0 20px;
+    }
+    .close-pdf-btn {
+      font-size: 32px;
+      color: #ff4444;
+      background: none;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+      line-height: 1;
+      padding: 0 10px;
+    }
+    .close-pdf-btn:hover { color: #ff8888; transform: scale(1.2); }
+    .pdf-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+    }
+
+    /* 结束提示 */
+    .end-message {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 30px 40px;
+      border-radius: 20px;
+      font-size: 22px;
+      color: #2d2d2d;
+      z-index: 300;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.5s;
+    }
+    .end-message.active {
+      opacity: 1;
+      visibility: visible;
+    }
+  </style>
+</head>
+<body>
+  <!-- 开始按钮 -->
+  <button class="start-btn" id="startBtn">📬 打开神秘信件</button>
+
+  <!-- 密码验证弹窗 -->
+  <div class="overlay" id="passwordOverlay">
+    <div class="password-modal">
+      <div class="password-title">🔐 请输入密码</div>
+      <input type="password" class="password-input" id="passwordInput" placeholder="输入密码" maxlength="20">
+      <div class="password-error" id="passwordError"></div>
+      <div class="password-btn-group">
+        <button class="password-btn submit-btn" id="submitPassword">确认</button>
+        <button class="password-btn cancel-btn" id="cancelPassword">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用信件弹窗 -->
+  <div class="overlay" id="letterOverlay">
+    <div class="letter-modal">
+      <div class="letter-title" id="letterTitle">你有一封信</div>
+      <div class="btn-group" id="letterBtns"></div>
+    </div>
+  </div>
+
+  <!-- PDF 阅读器 -->
+  <div class="pdf-overlay" id="pdfOverlay">
+    <div class="pdf-toolbar">
+      <button class="close-pdf-btn" id="closePdfBtn">&times;</button>
+    </div>
+    <iframe class="pdf-frame" id="pdfFrame" src=""></iframe>
+  </div>
+
+  <!-- 结束提示 -->
+  <div class="end-message" id="endMessage">
+    📪 一切都已读完。<br>感谢阅读，请关闭窗口。
+  </div>
+
+  <script>
+    // ==================== DOM 元素 ====================
+    const startBtn = document.getElementById('startBtn');
+    const passwordOverlay = document.getElementById('passwordOverlay');
+    const passwordInput = document.getElementById('passwordInput');
+    const passwordError = document.getElementById('passwordError');
+    const submitPassword = document.getElementById('submitPassword');
+    const cancelPassword = document.getElementById('cancelPassword');
+    const letterOverlay = document.getElementById('letterOverlay');
+    const letterTitle = document.getElementById('letterTitle');
+    const letterBtns = document.getElementById('letterBtns');
+    const pdfOverlay = document.getElementById('pdfOverlay');
+    const pdfFrame = document.getElementById('pdfFrame');
+    const closePdfBtn = document.getElementById('closePdfBtn');
+    const endMessage = document.getElementById('endMessage');
+
+    // 正确密码（可在此更改）
+    const CORRECT_PASSWORD = '20060408';
+
+    let currentStep = 0;
+    const pdfFiles = ['letter1.pdf', 'letter2.pdf', 'letter3.pdf'];
+
+    // ==================== 工具函数 ====================
+    function showOverlay(overlay) {
+      overlay.classList.add('active');
+    }
+    function hideOverlay(overlay) {
+      overlay.classList.remove('active');
+    }
+
+    // ==================== 密码验证逻辑 ====================
+    function checkPassword() {
+      const input = passwordInput.value.trim();
+      if (input === CORRECT_PASSWORD) {
+        // 正确：关闭密码弹窗，进入第一封信
+        hideOverlay(passwordOverlay);
+        passwordInput.value = '';   // 清空输入
+        passwordError.textContent = '';
+        openLetterStep(1);
+      } else {
+        // 错误：显示提示
+        passwordError.textContent = '密码错误，请重试';
+        passwordInput.value = '';
+        passwordInput.focus();
+      }
+    }
+
+    // 确认按钮
+    submitPassword.addEventListener('click', checkPassword);
+    // 回车键也可提交
+    passwordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        checkPassword();
+      }
+    });
+
+    // 取消按钮：直接关闭一切，回到初始
+    cancelPassword.addEventListener('click', () => {
+      hideOverlay(passwordOverlay);
+      passwordInput.value = '';
+      passwordError.textContent = '';
+      startBtn.style.display = 'block';
+    });
+
+    // ==================== 信件弹窗 ====================
+    function openLetterStep(step) {
+      currentStep = step;
+      if (step === 1) {
+        letterTitle.textContent = '📨 你有一封信(看完后请点击右上角红叉)';
+        letterBtns.innerHTML = `
+          <button class="letter-btn confirm-btn" id="confirmBtn">确认查收</button>
+          <button class="letter-btn close-btn-light" id="closeLetterBtn">收起</button>
+        `;
+      } else if (step === 2) {
+        letterTitle.textContent = '📦 临行前';
+        letterBtns.innerHTML = `
+          <button class="letter-btn confirm-btn" id="confirmBtn">查收</button>
+        `;
+      } else if (step === 3) {
+        letterTitle.textContent = ' 道歉';
+        letterBtns.innerHTML = `
+          <button class="letter-btn confirm-btn" id="confirmBtn">确认查收</button>
+        `;
+      }
+      showOverlay(letterOverlay);
+
+      // 绑定新按钮
+      const confirmBtn = document.getElementById('confirmBtn');
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', () => {
+          hideOverlay(letterOverlay);
+          openPDF(pdfFiles[step - 1]);
+        });
+      }
+      const closeLetterBtn = document.getElementById('closeLetterBtn');
+      if (closeLetterBtn) {
+        closeLetterBtn.addEventListener('click', () => {
+          hideOverlay(letterOverlay);
+          finishAll();
+        });
+      }
+    }
+
+    // ==================== PDF 相关 ====================
+    function openPDF(file) {
+      pdfFrame.src = file;
+      showOverlay(pdfOverlay);
+    }
+
+    closePdfBtn.addEventListener('click', () => {
+      hideOverlay(pdfOverlay);
+      if (currentStep === 1) {
+        openLetterStep(2);
+      } else if (currentStep === 2) {
+        openLetterStep(3);
+      } else if (currentStep === 3) {
+        finishAll();
+      }
+      setTimeout(() => { pdfFrame.src = ''; }, 500);
+    });
+
+    // ==================== 结束 ====================
+    function finishAll() {
+      currentStep = 99;
+      hideOverlay(letterOverlay);
+      hideOverlay(pdfOverlay);
+      startBtn.style.display = 'none';
+      showOverlay(endMessage);
+      setTimeout(() => {
+        window.close();
+      }, 1000);
+    }
+
+    // ==================== 初始启动 ====================
+    startBtn.addEventListener('click', () => {
+      startBtn.style.display = 'none';   // 隐藏开始按钮
+      showOverlay(passwordOverlay);      // 弹出密码框
+      passwordInput.focus();             // 自动聚焦输入框
+    });
+
+    // 后退重置
+    window.addEventListener('pageshow', () => {
+      if (currentStep === 99) {
+        startBtn.style.display = 'block';
+        hideOverlay(endMessage);
+        currentStep = 0;
+      }
+    });
+  </script>
+</body>
+</html>
